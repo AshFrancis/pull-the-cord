@@ -104,8 +104,5 @@ setInterval(() => {
   $("start").textContent = d.result ? "Play again" : "Start round";
 }, 150);
 
-// A link with ?table= is the thief's phone. Without it, this is the owner's.
-const table = new URLSearchParams(location.search).get("table");
-d.role = table ? "thief" : "owner";
-if (table) d.mode = "friend";
-await (table ? import("./thief.ts") : import("./owner.ts"));
+// main.ts has set the role.
+if (d.role === "thief") d.mode = "friend";
