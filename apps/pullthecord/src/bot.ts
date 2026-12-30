@@ -10,9 +10,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Times in ms. "hot" is how long the magnet stays on after the bot stops: less is harder to catch.
 const LEVELS = {
-  easy: { rest: 1500, spread: 1500, burst: 1500, hot: 2000 },
-  medium: { rest: 700, spread: 1500, burst: 800, hot: 1200 },
-  hard: { rest: 300, spread: 2000, burst: 200, hot: 500 },
+  easy: { rest: 1000, spread: 1500, burst: 1000, hot: 1200 },
+  medium: { rest: 500, spread: 1500, burst: 300, hot: 400 },
+  hard: { rest: 150, spread: 1400, burst: 100, hot: 0 },
 };
 
 export function addBot(trip: Trip, queue: (work: () => Promise<unknown>) => Promise<unknown>, say: (text: string) => void) {
