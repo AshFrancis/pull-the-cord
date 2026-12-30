@@ -37,6 +37,7 @@ button[aria-disabled=true]{opacity:.45}
 body:not([data-mode=menu]) #mBot,body:not([data-mode=menu]) #mFriend,body:not([data-live="1"]) #pull,body[data-live="1"] :is(#start,#invite,#back),
 body[data-role=thief] #play>:not(#thief),body[data-role=thief] :is(details,#hand){display:none!important}
 body[data-role=thief] #thief{display:block!important}
+#url{display:block;text-align:center;font-size:.75rem;margin-top:.3rem;word-break:break-all;user-select:text;-webkit-user-select:text}
 /* scene */
 #bot{display:none!important}
 #stage svg *{transform-box:fill-box}

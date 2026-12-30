@@ -65,6 +65,11 @@ async function play() {
       live = !now.over;
       if (!live) held = false;
       able(button, live);
+      const d = document.body.dataset;
+      d.live = live ? "1" : "";
+      d.lives = String(now.lives);
+      d.mag = live && (held || now.reaching) ? "1" : "";
+      d.result = live ? "" : now.caught ? "caught" : "escaped";
       $("loot").textContent = String(now.loot);
       $("time").textContent = String(live ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : 0);
     } catch (e) {

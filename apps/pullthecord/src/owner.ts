@@ -38,7 +38,7 @@ function on(id: string, doing: string, work: () => Promise<unknown>, next: strin
     say(doing);
     try {
       await work();
-      say(next === away ? LENT : next.length ? AT_HOME : "");
+      say(next === away ? (document.body.dataset.mode === "menu" ? "Pick how to play." : LENT) : next.length ? AT_HOME : "");
       enable(next);
     } catch (e) {
       say(why(e));
@@ -66,10 +66,13 @@ $("share").addEventListener("click", async () => {
 // What the thief's phone does reaches this one by reading the round.
 setInterval(async () => {
   if (reading || trip.delegation === undefined) return;
+  $("invite").hidden = false;
+  $("url").textContent = link();
   reading = true;
   try {
     const [seated, round] = await Promise.all([trip.seated(), trip.round()]);
     $("invite").hidden = false;
+    $("url").textContent = link();
     $("seat").textContent = seated ? "The thief is in." : "Waiting for the thief.";
     $("loot").textContent = String(round?.loot ?? 0);
     if (live && !busy && round?.burned && round.ends === deadline) burnt();
@@ -78,6 +81,7 @@ setInterval(async () => {
     $("hand").textContent = live && round?.reaching ? "MAGNET ON" : "";
   } catch (e) {
     console.warn(e);
+    $("seat").textContent = why(e);
   } finally {
     reading = false;
   }
@@ -189,7 +193,7 @@ try {
   await trip.there().then((count) => { $("there").textContent = String(count); }, console.warn);
   if (flyby && isLent && !asked && await trip.resume().catch(console.warn)) {
     await show();
-    say(LENT);
+    say("Pick how to play.");
     enable(away);
   } else if (isLent) {
     say(`${flyby ? "The session doesn't have your game ready" : "Can't reach the session"}. Bring your game home, which takes about an hour if the session doesn't answer.`);

@@ -85,7 +85,7 @@ async function choose(mode) {
 }
 $("mBot").addEventListener("click", () => choose("bot"));
 $("mFriend").addEventListener("click", () => choose("friend"));
-$("back").addEventListener("click", () => { d.mode = "menu"; delete d.result; });
+$("back").addEventListener("click", () => { d.mode = "menu"; delete d.result; $("notice").textContent = "Pick how to play."; });
 
 // The sack swells and the count pops each time the loot goes up.
 new MutationObserver(() => {
