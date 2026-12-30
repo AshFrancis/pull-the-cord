@@ -42,6 +42,12 @@ pub struct Round {
     pub over: bool,
     /// Goes up with each round, so the thief's phone can tell that a new one began.
     pub number: u64,
+    /// When the clock runs out, in ms since 1970.
+    pub ends: u64,
+    /// Pulls the owner has left.
+    pub lives: u32,
+    /// The thief pressed while the magnet was hot.
+    pub burned: bool,
 }
 
 #[thruput_sdk::storage]
@@ -149,12 +155,12 @@ impl Counter {
         }
     }
 
-    pub fn start(&mut self, delegation: u64) {
+    pub fn start(&mut self, delegation: u64, ends: u64) {
         self.only_player(delegation);
         ensure(self.seated(delegation), CounterError::BadState);
         let last = self.rounds.at(&delegation).try_get().none_if_missing();
         let number = last.map_or(1, |round| round.number + 1);
-        let round = Round { loot: 0, reaching: false, caught: false, over: false, number };
+        let round = Round { loot: 0, reaching: false, caught: false, over: false, number, ends, lives: 3, burned: false };
         self.rounds.at_mut(&delegation).set(&round);
     }
 
@@ -174,13 +180,26 @@ impl Counter {
         self.rounds.at_mut(&delegation).set(&round);
     }
 
+    /// The thief pressed too soon, and loses the round.
+    pub fn burn(&mut self, delegation: u64) {
+        self.only_thief(delegation);
+        let mut round = self.open(delegation);
+        round.caught = true;
+        round.burned = true;
+        round.over = true;
+        self.rounds.at_mut(&delegation).set(&round);
+    }
+
     /// Ends the round, by the owner's pull or by the clock. Loot is banked unless the thief is caught.
     pub fn settle(&mut self, delegation: u64, pulled: bool) {
         self.only_player(delegation);
         let mut round = self.open(delegation);
         round.caught = pulled && round.reaching;
-        round.over = true;
-        if !round.caught {
+        if pulled && !round.caught {
+            round.lives -= 1;
+        }
+        round.over = !pulled || round.caught || round.lives == 0;
+        if round.over && !round.caught {
             self.add(delegation, round.loot);
         }
         self.rounds.at_mut(&delegation).set(&round);

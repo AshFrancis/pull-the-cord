@@ -3,6 +3,8 @@ import { able, whyNot } from "../../buttons.ts";
 import { GATEWAY } from "../../gateway.ts";
 import { keysFor } from "../../lent.ts";
 import { Trip } from "./trip.ts";
+import { addBot } from "./bot.ts";
+import "./ui.ts";
 
 const $ = (id: string) => document.getElementById(id)!;
 const say = (text: string) => { $("notice").textContent = text; };
@@ -26,7 +28,7 @@ const SECONDS = 20;
 function enable(ids: string[]) {
   for (const b of document.querySelectorAll<HTMLButtonElement>("button:not(#share)")) able(b, ids.includes(b.id));
 }
-const away = ["start", "commit", "home", "unseat"];
+const away = ["start", "commit", "home", "unseat", "bot"];
 function on(id: string, doing: string, work: () => Promise<unknown>, next: string[]) {
   $(id).addEventListener("click", async () => {
     if ($(id).ariaDisabled === "true") return;
@@ -68,6 +70,7 @@ setInterval(async () => {
     $("invite").hidden = false;
     $("seat").textContent = seated ? "The thief is in." : "Waiting for the thief.";
     $("loot").textContent = String(round?.loot ?? 0);
+    if (live && !busy && round?.burned && round.ends === deadline) burnt();
     $("hand").textContent = live && round?.reaching ? "MAGNET ON" : "";
   } catch (e) {
     console.warn(e);
@@ -76,22 +79,45 @@ setInterval(async () => {
   }
 }, 250);
 
-async function end(pulled: boolean) {
-  if (!live) return;
+let busy = false, deadline = 0n;
+function burnt() {
   live = false;
-  $("hand").textContent = "";
   clearInterval(clock);
+  $("hand").textContent = "";
+  say("The thief pressed too soon. The owner wins!");
+  enable(away);
+}
+async function end(pulled: boolean) {
+  if (!live || busy) return;
+  busy = true;
   enable([]);
+  const stop = () => {
+    live = false;
+    clearInterval(clock);
+    $("hand").textContent = "";
+  };
   try {
     await queue(() => trip.settle(pulled));
     const r = await trip.round();
+    if (r && !r.over) {
+      say(`Missed! Pulls left: ${r.lives}`);
+      enable(["pull"]);
+      return;
+    }
+    stop();
     await show();
     say(r?.caught ? "Caught! The owner wins the round."
-      : pulled ? `Too early. The thief keeps ${r?.loot}.` : `Time. The thief keeps ${r?.loot}.`);
+      : pulled ? `Out of pulls. The thief keeps ${r?.loot}.` : `Time. The thief keeps ${r?.loot}.`);
+    enable(away);
   } catch (e) {
+    const r = await trip.round().catch(() => undefined);
+    if (r?.burned && r.ends === deadline) return burnt();
+    stop();
     say(whyNot(e));
+    enable(away);
+  } finally {
+    busy = false;
   }
-  enable(away);
 }
 
 $("start").addEventListener("click", async () => {
@@ -102,16 +128,19 @@ $("start").addEventListener("click", async () => {
       say("The thief hasn't joined yet. Send the link first.");
       return enable(away);
     }
-    await queue(trip.start);
+    const ends = Date.now() + SECONDS * 1000;
+    deadline = BigInt(ends);
+    await queue(() => trip.start(deadline));
     $("loot").textContent = "0";
     live = true;
-    let left = SECONDS;
-    $("time").textContent = String(left);
-    clock = setInterval(() => {
-      $("time").textContent = String(--left);
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+      $("time").textContent = String(left);
       if (left <= 0) end(false);
-    }, 1000);
-    say("Pull while the magnet is on.");
+    };
+    tick();
+    clock = setInterval(tick, 250);
+    say("You have 3 pulls. Pull while the magnet is on.");
     enable(["pull"]);
   } catch (e) {
     say(whyNot(e));
@@ -140,6 +169,7 @@ on("home", "Closing the game", async () => {
   $("invite").hidden = true;
 }, flyby ? ["over"] : []);
 
+addBot(trip, queue, say);
 say("Looking for your game");
 try {
   const { away: isLent, asked } = await trip.loan();

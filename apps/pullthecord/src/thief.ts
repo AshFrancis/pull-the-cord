@@ -1,3 +1,4 @@
+import "./ui.ts";
 // The thief's phone: its own key, and only the calls a thief may make.
 
 import { engineAddress, gas, openFlyby, run } from "@flyby/sdk";
@@ -6,8 +7,7 @@ import { GATEWAY } from "../../gateway.ts";
 import { fund } from "../../storage.ts";
 import { Counter } from "./pullthecord.ts";
 
-const { join, grab, letGo, round } = Counter.v0_1;
-const SECONDS = 20;
+const { join, grab, letGo, round, burn } = Counter.v0_1;
 const $ = (id: string) => document.getElementById(id)!;
 const say = (text: string) => { $("notice").textContent = text; };
 const button = $("thief") as HTMLButtonElement;
@@ -57,10 +57,10 @@ async function play() {
       if (!now) return;
       if (!now.over && now.number !== number) {
         number = now.number;
-        ends = Date.now() + SECONDS * 1000;
+        ends = Number(now.ends);
         say("Go! Hold to run the magnet.");
       } else if (live && now.over) {
-        say(now.caught ? "Caught! You lose the bag." : `You got away with ${now.loot}.`);
+        say(now.caught ? now.burned ? "Too soon! You lose the bag." : "Caught! You lose the bag." : `You got away with ${now.loot}.`);
       }
       live = !now.over;
       if (!live) held = false;
@@ -74,12 +74,22 @@ async function play() {
     }
   }, 250);
 
+  const SUSTAIN = 2000;
+  let off: ReturnType<typeof setTimeout> | undefined, press = 0, hotUntil = 0, hotRound: bigint | undefined;
+  const label = button.textContent;
   button.addEventListener("pointerdown", async (e) => {
     if (!live || held) return;
+    clearTimeout(off);
+    if (hotRound === number && Date.now() < hotUntil) {
+      hotUntil = 0;
+      await call(burn).catch(console.warn);
+      return;
+    }
     button.setPointerCapture(e.pointerId);
     held = true;
+    const mine = ++press;
     try {
-      while (live && held) {
+      while (live && held && mine === press) {
         await call(grab);
         await new Promise((r) => setTimeout(r, 250));
       }
@@ -91,7 +101,13 @@ async function play() {
   const release = () => {
     if (!held) return;
     held = false;
-    if (live) call(letGo).catch(console.warn);
+    hotUntil = Date.now() + SUSTAIN;
+    hotRound = number;
+    button.textContent = "HOT! Don't press";
+    off = setTimeout(() => {
+      button.textContent = label;
+      if (live) call(letGo).catch(console.warn);
+    }, SUSTAIN);
   };
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);

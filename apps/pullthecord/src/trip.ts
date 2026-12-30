@@ -90,7 +90,7 @@ export class Trip {
   count = () => this.#play(countEvery.invocation(this.#app, gas(), { ...this.#which, ...TIMER }));
   roll = () => this.#play(roll.invocation(this.#app, gas(), { ...this.#which, seed: randomSeed() }));
 
-  start = () => this.#play(start.invocation(this.#app, gas(), this.#which));
+  start = (ends: bigint) => this.#play(start.invocation(this.#app, gas(), { ...this.#which, ends }));
   unseat = () => this.#play(unseat.invocation(this.#app, gas(), this.#which));
   async seated() {
     return (await seated.view({ client: this.flyby.client, address: this.#app, args: this.#which })).value;
