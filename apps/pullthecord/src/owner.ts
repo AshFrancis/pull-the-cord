@@ -133,8 +133,12 @@ async function end(pulled: boolean) {
     $("hand").textContent = "";
   };
   try {
-    await queue(() => trip.settle(pulled));
+    await queue(() => trip.settle(pulled)).catch(async (e) => {
+      // The thief or a try without an answer may have ended it already.
+      if (!(await trip.round())?.over) throw e;
+    });
     const r = await trip.round();
+    if (r?.burned) return burnt();
     if (r && !r.over) {
       say(`Missed! Pulls left: ${r.lives}`);
       document.body.dataset.miss = "1";
@@ -150,10 +154,10 @@ async function end(pulled: boolean) {
       : pulled ? `Out of pulls. The thief keeps ${r?.loot}.` : `Time. The thief keeps ${r?.loot}.`);
     enable(away);
   } catch (e) {
-    const r = await trip.round().catch(() => undefined);
-    if (r?.burned && r.ends === deadline) return burnt();
-    stop();
     say(why(e));
+    // The round is still open, so the clock tries again, for up to a minute.
+    if (Date.now() < Number(deadline) + 60_000) return enable(Date.now() < Number(deadline) ? ["pull"] : []);
+    stop();
     enable(away);
   } finally {
     busy = false;
@@ -223,6 +227,8 @@ try {
   // An account that is new has none.
   await trip.there().then((count) => { $("there").textContent = String(count); }, console.warn);
   if (flyby && isLent && !asked && await trip.resume().catch(console.warn)) {
+    // A reload in the middle of a round left it open. The thief keeps the loot.
+    if ((await trip.round())?.over === false) await trip.settle(false).then(save, console.warn);
     await show();
     say("Pick how to play.");
     enable(away);
