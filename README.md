@@ -1,8 +1,8 @@
 # Pull the Cord
 
-A two-player game on one screen, built on Flyby (Stellar testnet).
-The thief holds Grab to take coins. The owner gets one pull of the cord.
-Pull while the hand is in and the thief is caught. Otherwise the thief banks the loot.
+A two-player game on two phones, built on Flyby (Stellar testnet).
+The owner sends the thief a link. The thief holds the magnet to take coins. The owner gets one pull of the cord.
+Pull while the magnet is on and the thief is caught. Otherwise the thief banks the loot.
 
 ## Run
 

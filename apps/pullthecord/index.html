@@ -15,14 +15,17 @@
         <div><dt>Seconds left</dt><dd id="time">20</dd></div>
       </dl>
       <p id="notice" role="status">Looking for the session</p>
+      <p id="invite" hidden><button id="share" type="button">Send thief the link</button> <span id="seat"></span></p>
+      <p id="hand" aria-live="assertive"></p>
       <div id="play">
-        <button id="thief" disabled>Thief: hold to grab</button>
+        <button id="thief" disabled>Hold to run the magnet</button>
         <button id="pull" disabled>Owner: pull the cord</button>
       </div>
-      <p>Thief’s bank: <b id="here">–</b> on the session, <b id="there">0</b> saved on Stellar</p>
+      <p id="bank">Thief’s bank: <b id="here">–</b> on the session, <b id="there">0</b> saved on Stellar</p>
       <div id="buttons">
         <button id="over" disabled>Set up game</button>
         <button id="start" disabled>Start round</button>
+        <button id="unseat" disabled>New thief</button>
         <button id="commit" disabled>Save to Stellar</button>
         <button id="home" disabled>End game</button>
       </div>

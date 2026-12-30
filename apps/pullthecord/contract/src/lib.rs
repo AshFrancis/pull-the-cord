@@ -40,6 +40,8 @@ pub struct Round {
     pub reaching: bool,
     pub caught: bool,
     pub over: bool,
+    /// Goes up with each round, so the thief's phone can tell that a new one began.
+    pub number: u64,
 }
 
 #[thruput_sdk::storage]
@@ -49,6 +51,8 @@ pub struct Counter {
     players: Map<u64, Value<ContractAddress>>,
     counts: Map<u64, Node<Sums<Count>>>,
     rounds: Map<u64, Value<Round>>,
+    /// The key on the thief's phone. The owner's is in `players`.
+    thieves: Map<u64, Value<ContractAddress>>,
 }
 
 impl Counter {
@@ -65,8 +69,16 @@ impl Counter {
         player.map(|_| self.counts.at(&delegation).get())
     }
 
-    fn live(&self, delegation: u64) -> Round {
-        self.only_player(delegation);
+    fn only_thief(&self, delegation: u64) {
+        let thief = self.thieves.at(&delegation).try_get().none_if_missing();
+        ensure(
+            thief.or_throw(CounterError::NotAllowed) == get_caller(),
+            CounterError::NotAllowed,
+        );
+    }
+
+    /// The round that is being played.
+    fn open(&self, delegation: u64) -> Round {
         let round = self.rounds.at(&delegation).try_get().none_if_missing();
         let round = round.or_throw(CounterError::BadState);
         ensure(!round.over, CounterError::BadState);
@@ -113,29 +125,59 @@ impl Counter {
         self.rounds.at(&delegation).try_get().none_if_missing()
     }
 
+    /// Takes the thief's seat. The first phone to ask gets it, and may ask again.
+    pub fn join(&mut self, delegation: u64) {
+        let owner = self.players.at(&delegation).try_get().none_if_missing();
+        let owner = owner.or_throw(CounterError::NotHere);
+        let caller = get_caller();
+        ensure(owner != caller, CounterError::NotAllowed);
+        match self.thieves.at(&delegation).try_get().none_if_missing() {
+            Some(thief) => ensure(thief == caller, CounterError::NotAllowed),
+            None => self.thieves.at_mut(&delegation).set(&caller),
+        }
+    }
+
+    pub fn seated(&self, delegation: u64) -> bool {
+        self.thieves.at(&delegation).try_get().none_if_missing().is_some()
+    }
+
+    /// The owner frees the seat, for another phone.
+    pub fn unseat(&mut self, delegation: u64) {
+        self.only_player(delegation);
+        if self.seated(delegation) {
+            self.thieves.at_mut(&delegation).delete_exclusive();
+        }
+    }
+
     pub fn start(&mut self, delegation: u64) {
         self.only_player(delegation);
-        let round = Round { loot: 0, reaching: false, caught: false, over: false };
+        ensure(self.seated(delegation), CounterError::BadState);
+        let last = self.rounds.at(&delegation).try_get().none_if_missing();
+        let number = last.map_or(1, |round| round.number + 1);
+        let round = Round { loot: 0, reaching: false, caught: false, over: false, number };
         self.rounds.at_mut(&delegation).set(&round);
     }
 
-    /// The thief's hand is in the pot and takes one coin.
+    /// The thief's magnet is on and takes one coin.
     pub fn grab(&mut self, delegation: u64) {
-        let mut round = self.live(delegation);
+        self.only_thief(delegation);
+        let mut round = self.open(delegation);
         round.loot += 1;
         round.reaching = true;
         self.rounds.at_mut(&delegation).set(&round);
     }
 
     pub fn let_go(&mut self, delegation: u64) {
-        let mut round = self.live(delegation);
+        self.only_thief(delegation);
+        let mut round = self.open(delegation);
         round.reaching = false;
         self.rounds.at_mut(&delegation).set(&round);
     }
 
-    /// Ends the round, by a pull of the cord or by the clock. Loot is banked unless the thief is caught.
+    /// Ends the round, by the owner's pull or by the clock. Loot is banked unless the thief is caught.
     pub fn settle(&mut self, delegation: u64, pulled: bool) {
-        let mut round = self.live(delegation);
+        self.only_player(delegation);
+        let mut round = self.open(delegation);
         round.caught = pulled && round.reaching;
         round.over = true;
         if !round.caught {

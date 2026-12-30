@@ -20,12 +20,15 @@ const __gh_entrypoints = {
       grab: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("127a926a22f4e1d6")),
       increment: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("009cca8514f955ce")),
       initialize: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("2bfe21a62e5119c4")),
+      join: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("bb0d94159d1e42db")),
       letGo: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("186fa3a01556ba43")),
       record: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("9917fb34cbc1349a")),
       roll: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("3dcf79a4e7c235be")),
       round: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("3bea99867fd68437")),
+      seated: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("eb27ab4d83600520")),
       settle: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("d33fef9f593a4109")),
       start: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("438d1454252df3f3")),
+      unseat: __gh_protocol.contractEntrypointID(__gh_protocol_utils.fromHex("de40e96a15fd60ca")),
     },
   },
   FlybyApp: {
@@ -64,7 +67,7 @@ export namespace pullthecord {
 
     export type CounterError = 1n | 2n | 3n | 4n | 5n;
 
-    export interface Round { "loot": bigint; "reaching": boolean; "caught": boolean; "over": boolean; }
+    export interface Round { "loot": bigint; "reaching": boolean; "caught": boolean; "over": boolean; "number": bigint; }
 
     export namespace record {
 
@@ -109,6 +112,11 @@ export namespace Counter {
     }
     export type InitializeResult = void;
 
+    export interface JoinArgs {
+      delegation: bigint;
+    }
+    export type JoinResult = void;
+
     export interface LetGoArgs {
       delegation: bigint;
     }
@@ -130,6 +138,11 @@ export namespace Counter {
     }
     export type RoundResult = __gh_codegen.pullthecord$v0_1$Round | null;
 
+    export interface SeatedArgs {
+      delegation: bigint;
+    }
+    export type SeatedResult = boolean;
+
     export interface SettleArgs {
       delegation: bigint;
       pulled: boolean;
@@ -140,6 +153,11 @@ export namespace Counter {
       delegation: bigint;
     }
     export type StartResult = void;
+
+    export interface UnseatArgs {
+      delegation: bigint;
+    }
+    export type UnseatResult = void;
 
     export type DeclaredException =
       {
@@ -264,6 +282,14 @@ export const spec: __gh_client_contract.ContractSpec = {
           effect: null,
         },
         {
+          name: __gh_s("join"),
+          args: [
+            { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
+          ],
+          return_type: { v: __gh_contract_spec.ContractTypeKind.Void },
+          effect: null,
+        },
+        {
           name: __gh_s("let_go"),
           args: [
             { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
@@ -297,6 +323,14 @@ export const spec: __gh_client_contract.ContractSpec = {
           effect: null,
         },
         {
+          name: __gh_s("seated"),
+          args: [
+            { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
+          ],
+          return_type: { v: __gh_contract_spec.ContractTypeKind.Bool },
+          effect: null,
+        },
+        {
           name: __gh_s("settle"),
           args: [
             { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
@@ -307,6 +341,14 @@ export const spec: __gh_client_contract.ContractSpec = {
         },
         {
           name: __gh_s("start"),
+          args: [
+            { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
+          ],
+          return_type: { v: __gh_contract_spec.ContractTypeKind.Void },
+          effect: null,
+        },
+        {
+          name: __gh_s("unseat"),
           args: [
             { name: __gh_s("delegation"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
           ],
@@ -433,6 +475,7 @@ export const spec: __gh_client_contract.ContractSpec = {
           { name: __gh_s("reaching"), ty: { v: __gh_contract_spec.ContractTypeKind.Bool } },
           { name: __gh_s("caught"), ty: { v: __gh_contract_spec.ContractTypeKind.Bool } },
           { name: __gh_s("over"), ty: { v: __gh_contract_spec.ContractTypeKind.Bool } },
+          { name: __gh_s("number"), ty: { v: __gh_contract_spec.ContractTypeKind.U64 } },
         ],
       },
     },
@@ -633,6 +676,34 @@ export const Counter = {
       ],
       codecs: __gh_codecs,
     }),
+    join: __gh_client_contract.defineContractMethod<
+      Counter.v0_1.JoinArgs,
+      Counter.v0_1.JoinResult,
+      Counter.v0_1.DeclaredException
+    >({
+      interfaceName: "Counter",
+      interfaceVersion: "0.1.0",
+      abiName: "join",
+      publicName: "join",
+      entrypoint: __gh_entrypoints.Counter.v0_1.join,
+      effect: spec.interfaces[0]!.methods[6]!.effect,
+      args: [
+        {
+          abiName: "delegation",
+          publicName: "delegation",
+          type: spec.interfaces[0]!.methods[6]!.args[0]!.ty,
+        },
+      ],
+      returnType: spec.interfaces[0]!.methods[6]!.return_type,
+      throws: [
+        {
+          selector: 0xbfcdcdd2199c1276n,
+          name: "CounterError",
+          type: spec.interfaces[0]!.throws[0]!.ty,
+        },
+      ],
+      codecs: __gh_codecs,
+    }),
     letGo: __gh_client_contract.defineContractMethod<
       Counter.v0_1.LetGoArgs,
       Counter.v0_1.LetGoResult,
@@ -643,15 +714,15 @@ export const Counter = {
       abiName: "let_go",
       publicName: "letGo",
       entrypoint: __gh_entrypoints.Counter.v0_1.letGo,
-      effect: spec.interfaces[0]!.methods[6]!.effect,
+      effect: spec.interfaces[0]!.methods[7]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[6]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[7]!.args[0]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[6]!.return_type,
+      returnType: spec.interfaces[0]!.methods[7]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,
@@ -671,15 +742,15 @@ export const Counter = {
       abiName: "record",
       publicName: "record",
       entrypoint: __gh_entrypoints.Counter.v0_1.record,
-      effect: spec.interfaces[0]!.methods[7]!.effect,
+      effect: spec.interfaces[0]!.methods[8]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[7]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[8]!.args[0]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[7]!.return_type,
+      returnType: spec.interfaces[0]!.methods[8]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,
@@ -699,20 +770,20 @@ export const Counter = {
       abiName: "roll",
       publicName: "roll",
       entrypoint: __gh_entrypoints.Counter.v0_1.roll,
-      effect: spec.interfaces[0]!.methods[8]!.effect,
+      effect: spec.interfaces[0]!.methods[9]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[8]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[9]!.args[0]!.ty,
         },
         {
           abiName: "seed",
           publicName: "seed",
-          type: spec.interfaces[0]!.methods[8]!.args[1]!.ty,
+          type: spec.interfaces[0]!.methods[9]!.args[1]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[8]!.return_type,
+      returnType: spec.interfaces[0]!.methods[9]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,
@@ -732,15 +803,43 @@ export const Counter = {
       abiName: "round",
       publicName: "round",
       entrypoint: __gh_entrypoints.Counter.v0_1.round,
-      effect: spec.interfaces[0]!.methods[9]!.effect,
+      effect: spec.interfaces[0]!.methods[10]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[9]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[10]!.args[0]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[9]!.return_type,
+      returnType: spec.interfaces[0]!.methods[10]!.return_type,
+      throws: [
+        {
+          selector: 0xbfcdcdd2199c1276n,
+          name: "CounterError",
+          type: spec.interfaces[0]!.throws[0]!.ty,
+        },
+      ],
+      codecs: __gh_codecs,
+    }),
+    seated: __gh_client_contract.defineContractMethod<
+      Counter.v0_1.SeatedArgs,
+      Counter.v0_1.SeatedResult,
+      Counter.v0_1.DeclaredException
+    >({
+      interfaceName: "Counter",
+      interfaceVersion: "0.1.0",
+      abiName: "seated",
+      publicName: "seated",
+      entrypoint: __gh_entrypoints.Counter.v0_1.seated,
+      effect: spec.interfaces[0]!.methods[11]!.effect,
+      args: [
+        {
+          abiName: "delegation",
+          publicName: "delegation",
+          type: spec.interfaces[0]!.methods[11]!.args[0]!.ty,
+        },
+      ],
+      returnType: spec.interfaces[0]!.methods[11]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,
@@ -760,20 +859,20 @@ export const Counter = {
       abiName: "settle",
       publicName: "settle",
       entrypoint: __gh_entrypoints.Counter.v0_1.settle,
-      effect: spec.interfaces[0]!.methods[10]!.effect,
+      effect: spec.interfaces[0]!.methods[12]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[10]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[12]!.args[0]!.ty,
         },
         {
           abiName: "pulled",
           publicName: "pulled",
-          type: spec.interfaces[0]!.methods[10]!.args[1]!.ty,
+          type: spec.interfaces[0]!.methods[12]!.args[1]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[10]!.return_type,
+      returnType: spec.interfaces[0]!.methods[12]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,
@@ -793,15 +892,43 @@ export const Counter = {
       abiName: "start",
       publicName: "start",
       entrypoint: __gh_entrypoints.Counter.v0_1.start,
-      effect: spec.interfaces[0]!.methods[11]!.effect,
+      effect: spec.interfaces[0]!.methods[13]!.effect,
       args: [
         {
           abiName: "delegation",
           publicName: "delegation",
-          type: spec.interfaces[0]!.methods[11]!.args[0]!.ty,
+          type: spec.interfaces[0]!.methods[13]!.args[0]!.ty,
         },
       ],
-      returnType: spec.interfaces[0]!.methods[11]!.return_type,
+      returnType: spec.interfaces[0]!.methods[13]!.return_type,
+      throws: [
+        {
+          selector: 0xbfcdcdd2199c1276n,
+          name: "CounterError",
+          type: spec.interfaces[0]!.throws[0]!.ty,
+        },
+      ],
+      codecs: __gh_codecs,
+    }),
+    unseat: __gh_client_contract.defineContractMethod<
+      Counter.v0_1.UnseatArgs,
+      Counter.v0_1.UnseatResult,
+      Counter.v0_1.DeclaredException
+    >({
+      interfaceName: "Counter",
+      interfaceVersion: "0.1.0",
+      abiName: "unseat",
+      publicName: "unseat",
+      entrypoint: __gh_entrypoints.Counter.v0_1.unseat,
+      effect: spec.interfaces[0]!.methods[14]!.effect,
+      args: [
+        {
+          abiName: "delegation",
+          publicName: "delegation",
+          type: spec.interfaces[0]!.methods[14]!.args[0]!.ty,
+        },
+      ],
+      returnType: spec.interfaces[0]!.methods[14]!.return_type,
       throws: [
         {
           selector: 0xbfcdcdd2199c1276n,

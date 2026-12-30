@@ -1,0 +1,100 @@
+// The thief's phone: its own key, and only the calls a thief may make.
+
+import { engineAddress, gas, openFlyby, run } from "@flyby/sdk";
+import { able, whyNot } from "../../buttons.ts";
+import { GATEWAY } from "../../gateway.ts";
+import { fund } from "../../storage.ts";
+import { Counter } from "./pullthecord.ts";
+
+const { join, grab, letGo, round } = Counter.v0_1;
+const SECONDS = 20;
+const $ = (id: string) => document.getElementById(id)!;
+const say = (text: string) => { $("notice").textContent = text; };
+const button = $("thief") as HTMLButtonElement;
+
+/** Kept, so that a reload finds the same seat. */
+function keyFor(app: string) {
+  const at = `thief-key ${app}`;
+  try {
+    const kept = localStorage.getItem(at);
+    if (kept) return Uint8Array.from(JSON.parse(kept) as number[]);
+    const made = crypto.getRandomValues(new Uint8Array(32));
+    localStorage.setItem(at, JSON.stringify([...made]));
+    return made;
+  } catch {
+    return crypto.getRandomValues(new Uint8Array(32));
+  }
+}
+
+async function play() {
+  const contracts = await (await fetch("/app.json")).json();
+  const flyby = await openFlyby(GATEWAY, { expect: contracts });
+  const app = engineAddress(contracts.app);
+  const which = { delegation: BigInt(new URLSearchParams(location.search).get("table")!) };
+  const player = flyby.wallet(keyFor(contracts.app));
+  flyby.follow({ contracts: [app], take() {} });
+  const read = async () => (await round.view({ client: flyby.client, address: app, args: which })).value;
+
+  // Calls go one at a time, in the order pressed.
+  let line: Promise<unknown> = Promise.resolve();
+  const call = (method: typeof grab) => {
+    const done = line.then(() => run(player, method.invocation(app, gas(), which)));
+    line = done.catch(() => {});
+    return done;
+  };
+
+  say("Taking your seat");
+  await fund(flyby, player.account.address);
+  await call(join);
+  say("You're in. Wait for the owner to start.");
+
+  let held = false, live = false, reading = false, number: bigint | undefined, ends = 0;
+  setInterval(async () => {
+    if (reading) return;
+    reading = true;
+    try {
+      const now = await read();
+      if (!now) return;
+      if (!now.over && now.number !== number) {
+        number = now.number;
+        ends = Date.now() + SECONDS * 1000;
+        say("Go! Hold to run the magnet.");
+      } else if (live && now.over) {
+        say(now.caught ? "Caught! You lose the bag." : `You got away with ${now.loot}.`);
+      }
+      live = !now.over;
+      if (!live) held = false;
+      able(button, live);
+      $("loot").textContent = String(now.loot);
+      $("time").textContent = String(live ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : 0);
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      reading = false;
+    }
+  }, 250);
+
+  button.addEventListener("pointerdown", async (e) => {
+    if (!live || held) return;
+    button.setPointerCapture(e.pointerId);
+    held = true;
+    try {
+      while (live && held) {
+        await call(grab);
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch (err) {
+      // The owner's pull may have ended the round first.
+      if (!(await read())?.over) say(whyNot(err));
+    }
+  });
+  const release = () => {
+    if (!held) return;
+    held = false;
+    if (live) call(letGo).catch(console.warn);
+  };
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+}
+
+play().catch((e) => say(`${whyNot(e)} If the seat is taken, ask the owner to press New thief, then reload.`));

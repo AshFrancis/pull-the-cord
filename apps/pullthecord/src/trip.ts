@@ -8,7 +8,7 @@ import { bringHome, recordOf, standing, stillThere } from "../../lent.ts";
 import { send } from "../../send.ts";
 import { fund } from "../../storage.ts";
 
-const { count, record, increment, countEvery, roll, commit, round, start, grab, letGo, settle } = Counter.v0_1;
+const { count, record, increment, countEvery, roll, commit, round, start, settle, seated, unseat } = Counter.v0_1;
 export const TIMER = { ms: 50n, times: 20n };
 
 export class Trip {
@@ -91,8 +91,10 @@ export class Trip {
   roll = () => this.#play(roll.invocation(this.#app, gas(), { ...this.#which, seed: randomSeed() }));
 
   start = () => this.#play(start.invocation(this.#app, gas(), this.#which));
-  grab = () => this.#play(grab.invocation(this.#app, gas(), this.#which));
-  letGo = () => this.#play(letGo.invocation(this.#app, gas(), this.#which));
+  unseat = () => this.#play(unseat.invocation(this.#app, gas(), this.#which));
+  async seated() {
+    return (await seated.view({ client: this.flyby.client, address: this.#app, args: this.#which })).value;
+  }
   settle = (pulled: boolean) => this.#play(settle.invocation(this.#app, gas(), { ...this.#which, pulled }));
   async round() {
     return (await round.view({ client: this.flyby.client, address: this.#app, args: this.#which })).value;
