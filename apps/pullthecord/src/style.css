@@ -1,19 +1,94 @@
-:root { color-scheme: light dark; font: 1.125rem/1.5 system-ui, sans-serif; }
-main { max-width: 34rem; margin: 12vh auto; padding: 0 1.25rem; }
-h1 { font-size: 1.5rem; }
-dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; }
-dd { margin: 0; font-size: 4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-#notice { min-height: 3em; }
-#buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-button { font: inherit; padding: 0.5rem 1rem; }
-button[aria-disabled="true"] { opacity: 0.5; }
-
-#play { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-#play button { min-height: 11rem; border: 0; border-radius: 1rem; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#thief { background: #f2c14e; color: #221a05; }
-#pull { background: #c8102e; color: #fff; }
-
-#hand { min-height: 1.5em; font-size: 2rem; font-weight: 800; color: #e8a400; }
-#play { grid-template-columns: 1fr; }
-[data-role="owner"] #thief,
-[data-role="thief"] :is(#pull, #buttons, #bank, #invite, #hand) { display: none; }
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@500;700&display=swap');
+:root{--ink:#14203a;--paper:#f6f1e7;--card:#fffdf8;--coral:#ff5c49;--teal:#1fb5a0;--amber:#f2b632;color-scheme:light;font-family:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+main{height:100dvh;max-width:46rem;margin:auto;display:flex;flex-direction:column;gap:.7rem;padding:max(.7rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center}
+h1,dd,#hand,#banner{font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:800}
+h1{font-size:clamp(1.8rem,6vw,2.8rem);letter-spacing:-.02em}
+details{position:relative}
+summary{list-style:none;cursor:pointer;font-weight:700;padding:.3rem .8rem;border:2.5px solid var(--ink);border-radius:12px;background:var(--card)}
+#buttons{position:absolute;right:0;top:3rem;z-index:5;width:17rem;display:grid;gap:.8rem;padding:1rem;background:var(--card);border:2.5px solid var(--ink);border-radius:16px}
+dl{display:flex;justify-content:space-around;text-align:center}
+dt{font-size:.85rem;font-weight:700}
+dd{font-size:clamp(1.8rem,7vw,3rem);line-height:1.1;font-variant-numeric:tabular-nums}
+#pips{display:flex;gap:.3rem;align-items:center;height:1.1em}
+#pips i{width:.45em;height:.45em;border-radius:50%;background:var(--coral);border:2.5px solid var(--ink)}
+body[data-lives="2"] #pips i:nth-child(3),body[data-lives="1"] #pips i:nth-child(n+2),body[data-lives="0"] #pips i{background:transparent}
+#stage{position:relative;flex:1;min-height:0;background:#dfeaf7;border:3px solid var(--ink);border-radius:24px;box-shadow:0 7px 0 var(--ink);overflow:hidden}
+#stage svg{width:100%;height:100%;display:block}
+#hand,#banner{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+#hand{top:.5rem;font-size:1.6rem;color:#b86e00}
+#banner{top:6%;font-size:clamp(2.4rem,11vw,4.5rem);color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+#notice{text-align:center;font-weight:700;min-height:1.5em}
+#play{display:flex;flex-wrap:wrap;gap:.8rem;padding-bottom:6px}
+#play>button,#invite{flex:1}
+button{font:700 1.15rem Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:1rem;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+button[aria-disabled=true]{opacity:.45}
+#pull,#thief{min-height:6.5rem;font-size:1.8rem}
+#pull{background:var(--coral);color:#fff}
+#thief{background:var(--amber)}
+#mBot{background:var(--teal)}
+#back{flex-basis:100%!important;background:none;border:0;box-shadow:none;padding:.2rem;text-decoration:underline;font-size:.95rem}
+#seat{display:block;text-align:center;font-size:.85rem;margin-top:.5rem}
+[hidden]{display:none!important}
+#thief,body[data-mode=menu] #start,body[data-mode=menu] #invite,body[data-mode=menu] #back,body[data-mode=bot] #invite,
+body:not([data-mode=menu]) #mBot,body:not([data-mode=menu]) #mFriend,body:not([data-live="1"]) #pull,body[data-live="1"] :is(#start,#invite,#back),
+body[data-role=thief] #play>:not(#thief),body[data-role=thief] :is(details,#hand){display:none!important}
+body[data-role=thief] #thief{display:block!important}
+/* scene */
+#bot{display:none!important}
+#stage svg *{transform-box:fill-box}
+.on,.dust,.lids{opacity:0}
+body[data-mag="1"] .on{opacity:1}
+.breathe{transform-origin:50% 100%;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.025,.97)}}
+#coon .head,#granny .head{animation:bob 2.4s ease-in-out infinite}
+#granny :is(.head,.breathe){animation-delay:-1.1s}
+@keyframes bob{50%{transform:translateY(3px)}}
+.eyes{transform-origin:50% 50%;animation:blink 4.2s infinite}
+#granny .eyes{animation-delay:-2s}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.tail{transform-origin:100% 80%;animation:swish 1.8s ease-in-out infinite alternate}
+@keyframes swish{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+.pom{transform-origin:0 0;animation:swish 1.3s ease-in-out infinite alternate}
+.lamp{animation:pulse 3s ease-in-out infinite}
+.led{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.dial{transform-origin:50% 50%}
+body[data-mag="1"] .dial{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.bag{transform-origin:50% 100%;transform:scale(var(--bag,1));transition:transform .3s cubic-bezier(.3,2,.5,1)}
+.lean{transform-origin:50% 100%;transition:transform .2s}
+body[data-mag="1"] .lean{animation:strain .18s linear infinite alternate}
+@keyframes strain{from{transform:rotate(-3deg)}to{transform:rotate(-5deg) translateX(-2px)}}
+.coin{opacity:0}
+body[data-mag="1"] .coin{animation:fly .78s ease-in infinite}
+@keyframes fly{0%{opacity:0;transform:none}12%{opacity:1}55%{transform:translate(-52px,-34px)}100%{opacity:1;transform:translate(-92px,8px) scale(.7)}}
+.flip{transform-origin:50% 50%}
+body[data-mag="1"] .flip{animation:flip .3s linear infinite alternate}
+@keyframes flip{to{transform:scaleX(.2)}}
+body[data-mag="1"] .zap path{animation:pulse .2s steps(2) infinite}
+body[data-mag="1"] .zap path:nth-child(2){animation-delay:.07s}
+#stage #cage{transform-box:view-box;transform-origin:106px -60px;transform:scale(.45);transition:transform .32s cubic-bezier(.6,0,1,1)}
+#stage .drop{transform-origin:50% 0;transform:scaleY(.095);transition:transform .32s cubic-bezier(.6,0,1,1)}
+.sway{transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+body[data-result=caught] :is(#stage #cage,#stage .drop){transform:none}
+body[data-result=caught] .sway{animation:none}
+body[data-result=caught] .lids{opacity:1}
+body[data-result=caught] .grin{transform:scaleY(-1);transform-origin:50% 50%}
+body[data-result=caught] :is(.tail,.lean){animation:none}
+body[data-result=caught] #stage{animation:quake .4s .3s}
+@keyframes quake{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-5px,3px)}80%{transform:translate(3px,-2px)}}
+.dust circle{transform-origin:50% 50%}
+body[data-result=caught] .dust circle{animation:puff .7s .3s ease-out}
+body[data-result=caught] .dust{opacity:1}
+.dust circle{opacity:0}
+@keyframes puff{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:translateY(-24px) scale(2.2)}}
+body[data-miss] :is(#granny,#hand2){animation:yank .25s 2}
+@keyframes yank{50%{transform:translate(7px,14px)}}
+body[data-result=escaped] #coon{animation:hop .5s ease-out 4}
+@keyframes hop{50%{transform:translateY(-28px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -8,12 +8,14 @@ import "./ui.ts";
 
 const $ = (id: string) => document.getElementById(id)!;
 const say = (text: string) => { $("notice").textContent = text; };
+/** The plain message, then what really failed, so that it can be traced. */
+const why = (e: unknown) => `${whyNot(e)} (${String(e instanceof Error ? e.message : e).slice(0, 120)})`;
 
 const contracts = await (await fetch("/app.json")).json();
 // Only the session that `deploy.ts` made this page for, whatever answers at the gateway's address.
 const flyby = await openFlyby(GATEWAY, { expect: contracts }).catch((e) => void console.warn(e));
 const { owner, player } = await Promise.resolve(contracts.home).then(keysFor).catch((e) => {
-  say(whyNot(e));
+  say(why(e));
   throw e;
 });
 // What the page does without a session needs only to know where Stellar is.
@@ -26,7 +28,7 @@ const LENT = "Send the thief the link, then start a round.";
 const SECONDS = 20;
 
 function enable(ids: string[]) {
-  for (const b of document.querySelectorAll<HTMLButtonElement>("button:not(#share)")) able(b, ids.includes(b.id));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("button:not(#share):not(.ui)")) able(b, ids.includes(b.id));
 }
 const away = ["start", "commit", "home", "unseat", "bot"];
 function on(id: string, doing: string, work: () => Promise<unknown>, next: string[]) {
@@ -39,7 +41,7 @@ function on(id: string, doing: string, work: () => Promise<unknown>, next: strin
       say(next === away ? LENT : next.length ? AT_HOME : "");
       enable(next);
     } catch (e) {
-      say(whyNot(e));
+      say(why(e));
       enable(id === "over" ? ["over", "home"] : away);
     }
   });
@@ -71,6 +73,8 @@ setInterval(async () => {
     $("seat").textContent = seated ? "The thief is in." : "Waiting for the thief.";
     $("loot").textContent = String(round?.loot ?? 0);
     if (live && !busy && round?.burned && round.ends === deadline) burnt();
+    document.body.dataset.lives = String(round?.lives ?? 3);
+    document.body.dataset.mag = live && round?.reaching ? "1" : "";
     $("hand").textContent = live && round?.reaching ? "MAGNET ON" : "";
   } catch (e) {
     console.warn(e);
@@ -82,6 +86,8 @@ setInterval(async () => {
 let busy = false, deadline = 0n;
 function burnt() {
   live = false;
+  delete document.body.dataset.live;
+  document.body.dataset.result = "caught";
   clearInterval(clock);
   $("hand").textContent = "";
   say("The thief pressed too soon. The owner wins!");
@@ -93,6 +99,7 @@ async function end(pulled: boolean) {
   enable([]);
   const stop = () => {
     live = false;
+    delete document.body.dataset.live;
     clearInterval(clock);
     $("hand").textContent = "";
   };
@@ -101,10 +108,13 @@ async function end(pulled: boolean) {
     const r = await trip.round();
     if (r && !r.over) {
       say(`Missed! Pulls left: ${r.lives}`);
+      document.body.dataset.miss = "1";
+      setTimeout(() => delete document.body.dataset.miss, 500);
       enable(["pull"]);
       return;
     }
     stop();
+    document.body.dataset.result = r?.caught ? "caught" : "escaped";
     await show();
     say(r?.caught ? "Caught! The owner wins the round."
       : pulled ? `Out of pulls. The thief keeps ${r?.loot}.` : `Time. The thief keeps ${r?.loot}.`);
@@ -113,7 +123,7 @@ async function end(pulled: boolean) {
     const r = await trip.round().catch(() => undefined);
     if (r?.burned && r.ends === deadline) return burnt();
     stop();
-    say(whyNot(e));
+    say(why(e));
     enable(away);
   } finally {
     busy = false;
@@ -133,6 +143,8 @@ $("start").addEventListener("click", async () => {
     await queue(() => trip.start(deadline));
     $("loot").textContent = "0";
     live = true;
+    document.body.dataset.live = "1";
+    delete document.body.dataset.result;
     const tick = () => {
       const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
       $("time").textContent = String(left);
@@ -143,7 +155,7 @@ $("start").addEventListener("click", async () => {
     say("You have 3 pulls. Pull while the magnet is on.");
     enable(["pull"]);
   } catch (e) {
-    say(whyNot(e));
+    say(why(e));
     enable(away);
   }
 });
@@ -187,6 +199,6 @@ try {
     enable(["over"]);
   } else say("Can't reach the session. Start it, then reload the page.");
 } catch (e) {
-  say(whyNot(e));
+  say(why(e));
   enable(["home"]);
 }
