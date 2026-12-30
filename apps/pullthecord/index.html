@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pull the Cord</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Pull the Cord</h1>
+      <dl>
+        <div><dt>In the thief’s hands</dt><dd id="loot">0</dd></div>
+        <div><dt>Seconds left</dt><dd id="time">20</dd></div>
+      </dl>
+      <p id="notice" role="status">Looking for the session</p>
+      <div id="play">
+        <button id="thief" disabled>Thief: hold to grab</button>
+        <button id="pull" disabled>Owner: pull the cord</button>
+      </div>
+      <p>Thief’s bank: <b id="here">–</b> on the session, <b id="there">0</b> saved on Stellar</p>
+      <div id="buttons">
+        <button id="over" disabled>Set up game</button>
+        <button id="start" disabled>Start round</button>
+        <button id="commit" disabled>Save to Stellar</button>
+        <button id="home" disabled>End game</button>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
