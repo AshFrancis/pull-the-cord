@@ -23,14 +23,14 @@ const trip = new Trip(flyby ?? ({ status: contracts, wallet() {} } as unknown as
 // Its events reach the page this way. It also says which block is the newest, so a call after a pause needs no trip to ask.
 flyby?.follow({ contracts: [engineAddress(contracts.app)], take() {} });
 
-const AT_HOME = "Set up the game to begin.";
+const AT_HOME = "Pick how to play.";
 const LENT = "Send the thief the link, then start a round.";
 const SECONDS = 20;
 
 function enable(ids: string[]) {
   for (const b of document.querySelectorAll<HTMLButtonElement>("button:not(#share):not(.ui)")) able(b, ids.includes(b.id));
 }
-const away = ["start", "commit", "home", "unseat", "bot"];
+const away = ["start", "home", "unseat", "bot"];
 function on(id: string, doing: string, work: () => Promise<unknown>, next: string[]) {
   $(id).addEventListener("click", async () => {
     if ($(id).ariaDisabled === "true") return;
@@ -87,6 +87,26 @@ setInterval(async () => {
   }
 }, 250);
 
+// Saves run one at a time, without holding up the next round.
+let saving: Promise<void> | undefined, unsaved = false;
+function save() {
+  unsaved = true;
+  saving ??= (async () => {
+    while (unsaved) {
+      unsaved = false;
+      $("saved").textContent = "Saving…";
+      try {
+        $("there").textContent = String(await trip.commit());
+        $("saved").textContent = "✓";
+      } catch (e) {
+        console.warn(e);
+        $("saved").textContent = "Save failed: " + why(e);
+      }
+    }
+    saving = undefined;
+  })();
+}
+
 let busy = false, deadline = 0n;
 function burnt() {
   live = false;
@@ -96,6 +116,7 @@ function burnt() {
   $("hand").textContent = "";
   say("The thief pressed too soon. The owner wins!");
   enable(away);
+  save();
 }
 async function end(pulled: boolean) {
   if (!live || busy) return;
@@ -118,6 +139,7 @@ async function end(pulled: boolean) {
       return;
     }
     stop();
+    save();
     document.body.dataset.result = r?.caught ? "caught" : "escaped";
     await show();
     say(r?.caught ? "Caught! The owner wins the round."
@@ -175,11 +197,12 @@ on("over", "Setting up. Stellar takes about 10 seconds.", async () => {
   await show();
 }, away);
 on("unseat", "Freeing the thief's seat", () => queue(trip.unseat), away);
-on("commit", "Saving to Stellar", async () => {
-  $("there").textContent = String(await trip.commit());
-}, away);
 on("home", "Closing the game", async () => {
+  await saving;
   $("there").textContent = String(await trip.bringHome());
+  $("saved").textContent = "";
+  document.body.dataset.mode = "menu";
+  delete document.body.dataset.result;
   $("here").textContent = "–";
   trip.delegation = undefined;
   $("invite").hidden = true;

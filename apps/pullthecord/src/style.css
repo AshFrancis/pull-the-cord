@@ -39,6 +39,9 @@ body[data-role=thief] #play>:not(#thief),body[data-role=thief] :is(details,#hand
 body[data-role=thief] #thief{display:block!important}
 #url{display:block;text-align:center;font-size:.75rem;margin-top:.3rem;word-break:break-all;user-select:text;-webkit-user-select:text}
 body:not([data-pick]) .lv,body:not([data-mode=menu]) .lv,body[data-pick] :is(#mBot,#mFriend){display:none!important}
+#bank{text-align:center;font-size:.9rem}
+#play>#home{flex-basis:100%;padding:.6rem;font-size:1rem}
+body[data-live="1"] #home,body[data-role=thief] #bank{display:none!important}
 /* scene */
 #bot{display:none!important}
 #stage svg *{transform-box:fill-box}

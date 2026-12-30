@@ -11,18 +11,14 @@
 <main>
 <header>
 <h1>Pull the Cord</h1>
-<details><summary aria-label="Game options">•••</summary><div id="buttons">
-<p>Thief’s bank: <b id="here">–</b> on the session, <b id="there">0</b> saved on Stellar</p>
-<button id="commit" disabled>Save to Stellar</button>
-<button id="home" disabled>End game</button>
 <span hidden><button id="over" disabled>Set up game</button><button id="unseat" disabled>New thief</button></span>
-</div></details>
 </header>
 <dl>
 <div><dt>Loot</dt><dd id="loot">0</dd></div>
 <div><dt>Seconds</dt><dd id="time">20</dd></div>
 <div><dt>Pulls</dt><dd id="pips"><i></i><i></i><i></i></dd></div>
 </dl>
+<p id="bank">Thief’s bank: <b id="here">–</b>, saved on Stellar: <b id="there">0</b> <span id="saved" role="status"></span></p>
 <div id="stage"><p id="hand" aria-live="assertive"></p><p id="banner"></p></div>
 <p id="notice" role="status">Looking for the session</p>
 <div id="play">
@@ -35,6 +31,7 @@
 <button id="thief" disabled>Hold to run the magnet</button>
 <button id="start" disabled>Start round</button>
 <p id="invite" hidden><button id="share" type="button">Send link</button><span id="seat"></span><span id="url"></span></p>
+<button id="home" disabled>End game</button>
 <button id="back" class="ui">Change mode</button>
 </div>
 </main>
