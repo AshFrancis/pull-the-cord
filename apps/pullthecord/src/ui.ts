@@ -61,6 +61,8 @@ let choosing = false;
 async function choose(mode) {
   if (choosing) return;
   choosing = true;
+  const cta = $(mode === "bot" ? "mBot" : "mFriend");
+  cta.setAttribute("aria-busy", "true");
   delete d.result;
   try {
     await until(() => ready("over") || ready("unseat"));
@@ -81,6 +83,7 @@ async function choose(mode) {
     $("notice").textContent = "That took too long. Reload and try again.";
   } finally {
     choosing = false;
+    cta.removeAttribute("aria-busy");
   }
 }
 $("mBot").addEventListener("click", () => { d.pick = "1"; $("notice").textContent = "How good should the thief be?"; });

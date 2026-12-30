@@ -35,6 +35,7 @@ function on(id: string, doing: string, work: () => Promise<unknown>, next: strin
   $(id).addEventListener("click", async () => {
     if ($(id).ariaDisabled === "true") return;
     enable([]);
+    $(id).setAttribute("aria-busy", "true");
     say(doing);
     try {
       await work();
@@ -43,6 +44,8 @@ function on(id: string, doing: string, work: () => Promise<unknown>, next: strin
     } catch (e) {
       say(why(e));
       enable(id === "over" ? ["over", "home"] : away);
+    } finally {
+      $(id).removeAttribute("aria-busy");
     }
   });
 }
@@ -122,6 +125,7 @@ async function end(pulled: boolean) {
   if (!live || busy) return;
   busy = true;
   enable([]);
+  if (pulled) $("pull").setAttribute("aria-busy", "true");
   const stop = () => {
     live = false;
     delete document.body.dataset.live;
@@ -153,12 +157,14 @@ async function end(pulled: boolean) {
     enable(away);
   } finally {
     busy = false;
+    $("pull").removeAttribute("aria-busy");
   }
 }
 
 $("start").addEventListener("click", async () => {
   if ($("start").ariaDisabled === "true") return;
   enable([]);
+  $("start").setAttribute("aria-busy", "true");
   try {
     if (!(await trip.seated())) {
       say("The thief hasn't joined yet. Send the link first.");
@@ -183,6 +189,8 @@ $("start").addEventListener("click", async () => {
   } catch (e) {
     say(why(e));
     enable(away);
+  } finally {
+    $("start").removeAttribute("aria-busy");
   }
 });
 

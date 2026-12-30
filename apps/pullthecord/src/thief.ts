@@ -44,8 +44,10 @@ async function play() {
   };
 
   say("Taking your seat");
+  button.setAttribute("aria-busy", "true");
   await fund(flyby, player.account.address);
   await call(join);
+  button.removeAttribute("aria-busy");
   say("You're in. Wait for the owner to start.");
 
   let held = false, live = false, reading = false, number: bigint | undefined, ends = 0;
@@ -118,4 +120,4 @@ async function play() {
   button.addEventListener("pointercancel", release);
 }
 
-play().catch((e) => say(`${whyNot(e)} If the seat is taken, ask the owner to press New thief, then reload.`));
+play().catch((e) => (button.removeAttribute("aria-busy"), say(`${whyNot(e)} If the seat is taken, ask the owner to press New thief, then reload.`)));
