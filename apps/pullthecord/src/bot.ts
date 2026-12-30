@@ -8,6 +8,13 @@ import type { Trip } from "./trip.ts";
 const { join, grab, letGo, round } = Counter.v0_1;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Times in ms. "hot" is how long the magnet stays on after the bot stops: less is harder to catch.
+const LEVELS = {
+  easy: { rest: 1500, spread: 1500, burst: 1500, hot: 2000 },
+  medium: { rest: 700, spread: 1500, burst: 800, hot: 1200 },
+  hard: { rest: 300, spread: 2000, burst: 200, hot: 500 },
+};
+
 export function addBot(trip: Trip, queue: (work: () => Promise<unknown>) => Promise<unknown>, say: (text: string) => void) {
   const button = document.createElement("button");
   button.id = "bot";
@@ -38,12 +45,13 @@ export function addBot(trip: Trip, queue: (work: () => Promise<unknown>) => Prom
       while (mine === turn && trip.delegation === delegation) {
         try {
           if (!(await live())) { await wait(300); continue; }
-          await wait(300 + Math.random() * 1500);
+          const level = LEVELS[document.body.dataset.level as keyof typeof LEVELS] ?? LEVELS.medium;
+          await wait(level.rest + Math.random() * level.spread);
           // A quick tap now and then, to fool the owner.
-          const until = Date.now() + (Math.random() < 0.3 ? 100 : 500 + Math.random() * 2000);
+          const until = Date.now() + level.burst * (0.5 + Math.random());
           do { await call(grab); await wait(250); } while (Date.now() < until);
-          // The bot knows better than to press while the magnet is hot.
-          await wait(2000);
+          // The magnet stays on while it is hot.
+          await wait(level.hot);
           await call(letGo);
         } catch {
           // The round ended under it.

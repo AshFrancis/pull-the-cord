@@ -83,7 +83,8 @@ async function choose(mode) {
     choosing = false;
   }
 }
-$("mBot").addEventListener("click", () => choose("bot"));
+$("mBot").addEventListener("click", () => { d.pick = "1"; $("notice").textContent = "How good should the thief be?"; });
+for (const b of document.querySelectorAll(".lv")) b.addEventListener("click", () => { d.level = b.dataset.level; delete d.pick; choose("bot"); });
 $("mFriend").addEventListener("click", () => choose("friend"));
 $("back").addEventListener("click", () => { d.mode = "menu"; delete d.result; $("notice").textContent = "Pick how to play."; });
 
