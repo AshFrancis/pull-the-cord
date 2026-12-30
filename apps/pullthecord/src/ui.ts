@@ -1,3 +1,4 @@
+import "./sound.ts";
 // The scene and the one-tap menu, shared by both phones.
 const range = (n) => [...Array(n).keys()];
 const coin = (i) => `<g class="coin" style="animation-delay:-${i * 0.13}s"><g class="flip"><circle cx="284" cy="200" r="10" fill="url(#gold)" stroke="#14203a" stroke-width="2.5"/><path d="M284 194v12" stroke="#a86a0c" stroke-width="2.5"/></g></g>`;

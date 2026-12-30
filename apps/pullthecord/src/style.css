@@ -44,6 +44,9 @@ body:not([data-pick]) .lv,body:not([data-mode=menu]) .lv,body[data-pick] :is(#mB
 body[data-live="1"] #home,body[data-role=thief] #bank{display:none!important}
 button[aria-busy=true]{opacity:1;pointer-events:none}
 button[aria-busy=true]::after{content:"";display:inline-block;width:.9em;height:.9em;margin-left:.5em;vertical-align:-.1em;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.how{text-align:center;font-size:.9rem}
+.how.thief,body:not([data-mode=menu]) .how.owner,body[data-role=thief] .how.owner,body[data-live="1"] .how{display:none}
+body[data-role=thief]:not([data-live="1"]) .how.thief{display:block}
 /* scene */
 #bot{display:none!important}
 #stage svg *{transform-box:fill-box}
